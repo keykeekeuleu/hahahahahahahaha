@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Emre Tool</title>
+<style>
+  :root {
+    --bg: #141619;
+    --panel: #1d2026;
+    --panel-2: #242830;
+    --border: #343944;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --neon: #00f0ff;
+    --neon-soft: rgba(0, 240, 255, 0.16);
+    --neon-glow: 0 0 12px rgba(0, 240, 255, 0.45);
+    --silver: #cbd5e1;
+    --danger: #ff4d6d;
+  }
+
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top, #1f232b 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  /* Yüklenme Ekranı */
+  #loader {
+    position: fixed;
+    inset: 0;
+    background: #121417;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #loader.hide {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .loader-ring {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 3px solid #2b303a;
+    border-top-color: var(--neon);
+    box-shadow: var(--neon-glow);
+    animation: spin 0.9s linear infinite;
+    margin-bottom: 18px;
+  }
+  .loader-title {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--silver);
+    text-shadow: 0 0 14px rgba(0, 240, 255, 0.55);
+  }
+  .loader-sub {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .loader-bar {
+    width: 220px;
+    height: 4px;
+    background: #252932;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 16px;
+  }
+  .loader-bar > div {
+    width: 45%;
+    height: 100%;
+    background: var(--neon);
+    box-shadow: var(--neon-glow);
+    animation: slide 1.2s ease-in-out infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+  .header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 240, 255, 0.08);
+  }
+  .brand {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #f3f4f6;
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+    color: var(--neon);
+    background: var(--neon-soft);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+  .item-card {
+    background: var(--panel-2);
+    border: 1px solid #353b47;
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 12px;
+  }
+  .item-card.active {
+    border-color: var(--neon);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.22);
+  }
+  h2, h3 { margin: 0 0 10px; color: #f3f4f6; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  input, textarea {
+    width: 100%;
+    background: #14171c;
+    color: #f3f4f6;
+    border: 1px solid #3a404d;
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, textarea:focus {
+    border-color: var(--neon);
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.25);
+  }
+  textarea { min-height: 74px; resize: vertical; }
+
+  button {
+    background: #2b303a;
+    color: #f3f4f6;
+    border: 1px solid #454c5a;
+    border-radius: 8px;
+    padding: 8px 13px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  button:hover {
+    border-color: var(--neon);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.28);
+  }
+  .btn-neon {
+    background: rgba(0, 240, 255, 0.14);
+    color: var(--neon);
+    border-color: rgba(0, 240, 255, 0.55);
+  }
+  .btn-danger {
+    background: rgba(255, 77, 109, 0.12);
+    color: #ff859b;
+    border-color: rgba(255, 77, 109, 0.45);
+  }
+  .btn-danger:hover {
+    border-color: var(--danger);
+    box-shadow: 0 0 10px rgba(255, 77, 109, 0.3);
+  }
+  pre {
+    background: #0f1115;
+    color: #d1d5db;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #2c313c;
+    max-height: 260px;
+    overflow: auto;
+    font-size: 12px;
+    margin: 0;
+  }
+  .wa-box {
+    background: #171a20;
+    border: 1px dashed #3d4452;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .wa-code {
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--neon);
+    font-weight: 800;
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+  }
+  .qr-img {
+    max-width: 190px;
+    border-radius: 8px;
+    border: 2px solid var(--neon);
+    margin-top: 8px;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #6b7280;
+    margin-right: 6px;
+  }
+  .status-dot.on {
+    background: var(--neon);
+    box-shadow: var(--neon-glow);
+  }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-title">EMRE TOOL</div>
+  <div class="loader-sub">Sistem bileşenleri yükleniyor...</div>
+  <div class="loader-bar"><div></div></div>
+</div>
+
+<div class="wrap">
+  <div class="header">
+    <div>
+      <span class="brand">EMRE TOOL</span>
+      <span class="badge">NEON GRAY</span>
+      <div class="muted" style="margin-top:4px;">Telegram Bot • Telegram Userbot • WhatsApp Otomasyon Paneli</div>
+    </div>
+    <div class="row">
+      <button class="btn-neon" onclick="saveConfig()">Ayarları Kaydet</button>
+      <button class="btn-danger" onclick="stopAll()">Tümünü Durdur</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Genel Telegram API Ayarları (Userbot için)</h2>
+    <div class="grid-2">
+      <input id="apiId" placeholder="TG API ID (ör: 1234567)" />
+      <input id="apiHash" placeholder="TG API Hash" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <h2 style="margin:0;">Telegram Botları</h2>
+      <button class="btn-neon" onclick="addCard('bot')">+ Bot Ekle</button>
+    </div>
+    <div id="botsList"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <h2 style="margin:0;">Telegram Userbotları</h2>
+      <button class="btn-neon" onclick="addCard('userbot')">+ Userbot Ekle</button>
+    </div>
+    <div id="userbotsList"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <h2 style="margin:0;">WhatsApp Hesapları</h2>
+      <button class="btn-neon" onclick="addCard('whatsapp')">+ WhatsApp Ekle</button>
+    </div>
+    <div id="whatsappsList"></div>
+  </div>
+
+  <div class="card">
+    <h2>Canlı Sistem Logları</h2>
+    <pre id="logBox">Bağlanıyor...</pre>
+  </div>
+</div>
+
+<script>
+let state = {
+  apiId: "",
+  apiHash: "",
+  bots: [],
+  userbots: [],
+  whatsapps: []
+};
+let activeIds = new Set();
+let waStates = {};
+
+function uid(prefix) {
+  return prefix + "-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function collectList(type) {
+  const arr = type === "bot" ? state.bots : (type === "userbot" ? state.userbots : state.whatsapps);
+  arr.forEach((item) => {
+    const el = document.getElementById("card-" + item.id);
+    if (!el) return;
+    item.name = el.querySelector('[data-f="name"]')?.value || "";
+    item.chatId = el.querySelector('[data-f="chatId"]')?.value || "";
+    item.messages = el.querySelector('[data-f="messages"]')?.value || "";
+    item.delay = Number(el.querySelector('[data-f="delay"]')?.value) || 3;
+    if (type === "bot") item.token = el.querySelector('[data-f="token"]')?.value || "";
+    if (type === "userbot") item.sessionString = el.querySelector('[data-f="sessionString"]')?.value || "";
+    if (type === "whatsapp") item.phone = el.querySelector('[data-f="phone"]')?.value || "";
+  });
+}
+
+function syncAllFromDom() {
+  state.apiId = document.getElementById("apiId").value.trim();
+  state.apiHash = document.getElementById("apiHash").value.trim();
+  collectList("bot");
+  collectList("userbot");
+  collectList("whatsapp");
+}
+
+function addCard(type) {
+  syncAllFromDom();
+  const base = {
+    id: uid(type),
+    mode: type,
+    name: "",
+    chatId: "",
+    messages: "",
+    delay: 3
+  };
+  if (type === "bot") {
+    base.token = "";
+    state.bots.push(base);
+  } else if (type === "userbot") {
+    base.sessionString = "";
+    state.userbots.push(base);
+  } else {
+    base.phone = "";
+    state.whatsapps.push(base);
+  }
+  renderAll();
+}
+
+function removeCard(type, id) {
+  syncAllFromDom();
+  if (type === "bot") state.bots = state.bots.filter((x) => x.id !== id);
+  if (type === "userbot") state.userbots = state.userbots.filter((x) => x.id !== id);
+  if (type === "whatsapp") state.whatsapps = state.whatsapps.filter((x) => x.id !== id);
+  renderAll();
+}
+
+function renderCardHtml(item, type) {
+  const isOn = activeIds.has(item.id);
+  const wa = waStates[item.id] || {};
+  let extraField = "";
+  let waBlock = "";
+
+  if (type === "bot") {
+    extraField = `<input data-f="token" value="${escapeHtml(item.token)}" placeholder="Bot Token" />`;
+  } else if (type === "userbot") {
+    extraField = `<textarea data-f="sessionString" placeholder="Telegram String Session">${escapeHtml(item.sessionString)}</textarea>`;
+  } else if (type === "whatsapp") {
+    extraField = `
+      <div class="row">
+        <input style="flex:1;min-width:190px;margin:0;" data-f="phone" value="${escapeHtml(item.phone)}" placeholder="Telefon (ör: 905551234567)" />
+        <button class="btn-neon" onclick="waConnect('${item.id}', false)">Kod Al</button>
+        <button onclick="waConnect('${item.id}', true)">QR Al</button>
+        <button onclick="waGroups('${item.id}')">Grupları Listele</button>
+      </div>
+    `;
+    let infoText = `Durum: <b>${escapeHtml(wa.status || "BAĞLI DEĞİL")}</b>`;
+    if (wa.pairingCode) infoText += ` — Eşleştirme Kodu: <span class="wa-code">${escapeHtml(wa.pairingCode)}</span>`;
+    if (wa.errorMsg) infoText += ` — <span style="color:#ff859b;">${escapeHtml(wa.errorMsg)}</span>`;
+    if (wa.qr) infoText += `<div><img class="qr-img" src="${wa.qr}" alt="QR" /></div>`;
+    waBlock = `<div class="wa-box" id="wa-box-${item.id}">${infoText}</div>`;
+  }
+
+  return `
+    <div class="item-card ${isOn ? "active" : ""}" id="card-${item.id}">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <div><span class="status-dot ${isOn ? "on" : ""}" id="dot-${item.id}"></span><b>${type.toUpperCase()}</b> <span class="muted">(${item.id})</span></div>
+        <div class="row">
+          <button class="btn-neon" onclick="startOne('${type}', '${item.id}')">Başlat</button>
+          <button class="btn-danger" onclick="stopOne('${item.id}')">Durdur</button>
+          <button onclick="removeCard('${type}', '${item.id}')">Sil</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <input data-f="name" value="${escapeHtml(item.name)}" placeholder="Etiket / İsim" />
+        <input data-f="delay" type="number" min="1" value="${escapeHtml(item.delay || 3)}" placeholder="Gecikme (sn)" />
+      </div>
+      ${extraField}
+      ${waBlock}
+      <input data-f="chatId" value="${escapeHtml(item.chatId)}" placeholder="Hedef (Chat ID / @kullanici / WA Numara veya Grup JID, virgülle ayır)" />
+      <textarea data-f="messages" placeholder="Mesaj havuzu (her satıra veya virgüle bir mesaj)">${escapeHtml(item.messages)}</textarea>
+    </div>
+  `;
+}
+
+function renderAll() {
+  document.getElementById("apiId").value = state.apiId || "";
+  document.getElementById("apiHash").value = state.apiHash || "";
+  document.getElementById("botsList").innerHTML = state.bots.map((x) => renderCardHtml(x, "bot")).join("") || '<div class="muted" style="margin-top:8px;">Henüz bot eklenmedi.</div>';
+  document.getElementById("userbotsList").innerHTML = state.userbots.map((x) => renderCardHtml(x, "userbot")).join("") || '<div class="muted" style="margin-top:8px;">Henüz userbot eklenmedi.</div>';
+  document.getElementById("whatsappsList").innerHTML = state.whatsapps.map((x) => renderCardHtml(x, "whatsapp")).join("") || '<div class="muted" style="margin-top:8px;">Henüz WhatsApp hesabı eklenmedi.</div>';
+}
+
+async function loadConfig() {
+  try {
+    const r = await fetch("/config");
+    const d = await r.json();
+    state = {
+      apiId: d.apiId || "",
+      apiHash: d.apiHash || "",
+      bots: Array.isArray(d.bots) ? d.bots : [],
+      userbots: Array.isArray(d.userbots) ? d.userbots : [],
+      whatsapps: Array.isArray(d.whatsapps) ? d.whatsapps : []
+    };
+  } catch (e) {}
+  renderAll();
+}
+
+async function saveConfig() {
+  syncAllFromDom();
+  const r = await fetch("/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(state)
+  });
+  const d = await r.json();
+  alert(d.status === "saved" ? "Ayarlar kaydedildi." : (d.message || "Hata"));
+}
+
+function findItem(type, id) {
+  const arr = type === "bot" ? state.bots : (type === "userbot" ? state.userbots : state.whatsapps);
+  return arr.find((x) => x.id === id);
+}
+
+async function startOne(type, id) {
+  syncAllFromDom();
+  const item = findItem(type, id);
+  if (!item) return;
+  const r = await fetch("/start-one", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ item, apiId: state.apiId, apiHash: state.apiHash })
+  });
+  const d = await r.json();
+  if (d.status !== "started") alert(d.message || "Başlatılamadı.");
+}
+
+async function stopOne(id) {
+  await fetch("/stop-one", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id })
+  });
+}
+
+async function stopAll() {
+  await fetch("/stop-all", { method: "POST" });
+}
+
+async function waConnect(id, useQr) {
+  syncAllFromDom();
+  const item = findItem("whatsapp", id);
+  const phone = item ? item.phone : "";
+  const r = await fetch("/wa/connect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, phone, useQr })
+  });
+  const d = await r.json();
+  if (d.status === "error") alert(d.message || "Bağlantı hatası");
+}
+
+async function waGroups(id) {
+  const r = await fetch("/wa/groups", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id })
+  });
+  const d = await r.json();
+  if (d.status !== "ok") {
+    alert(d.message || "Gruplar alınamadı.");
+    return;
+  }
+  const text = (d.groups || []).map((g) => `${g.subject} (${g.size}) -> ${g.jid}`).join("\n");
+  alert(text || "Grup bulunamadı.");
+}
+
+function updateLiveIndicators() {
+  document.querySelectorAll(".item-card").forEach((card) => {
+    const id = card.id.replace("card-", "");
+    const on = activeIds.has(id);
+    card.classList.toggle("active", on);
+    const dot = document.getElementById("dot-" + id);
+    if (dot) dot.classList.toggle("on", on);
+  });
+
+  state.whatsapps.forEach((item) => {
+    const box = document.getElementById("wa-box-" + item.id);
+    if (!box) return;
+    const wa = waStates[item.id] || {};
+    let html = `Durum: <b>${escapeHtml(wa.status || "BAĞLI DEĞİL")}</b>`;
+    if (wa.pairingCode) html += ` — Eşleştirme Kodu: <span class="wa-code">${escapeHtml(wa.pairingCode)}</span>`;
+    if (wa.errorMsg) html += ` — <span style="color:#ff859b;">${escapeHtml(wa.errorMsg)}</span>`;
+    if (wa.qr) html += `<div><img class="qr-img" src="${wa.qr}" alt="QR" /></div>`;
+    box.innerHTML = html;
+  });
+}
+
+async function pollLogs() {
+  try {
+    const r = await fetch("/logs");
+    const d = await r.json();
+    activeIds = new Set(d.activeIds || []);
+    waStates = d.waStates || {};
+    document.getElementById("logBox").innerText = (d.logs || []).join("\n") || "Henüz log yok.";
+    updateLiveIndicators();
+  } catch (e) {}
+}
+
+window.addEventListener("load", async () => {
+  await loadConfig();
+  await pollLogs();
+  setInterval(pollLogs, 2000);
+  setTimeout(() => {
+    document.getElementById("loader").classList.add("hide");
+  }, 1100);
+});
+</script>
+</body>
+</html>
